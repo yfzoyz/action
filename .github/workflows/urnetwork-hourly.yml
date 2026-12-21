@@ -1,0 +1,49 @@
+name: URnetwork hourly
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: urnetwork-hourly
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出私有脚本仓库
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/URnetwork
+          token: ${{ secrets.REPO_TOKEN }}
+          path: .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Extract batch and send TG
+        env:
+          URN_ACCOUNTS: ${{ secrets.URN_ACCOUNTS }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          OYZ6_PAT: ${{ secrets.OYZ6_PAT }}
+        run: |
+          BATCH=$(( ($(TZ=Asia/Shanghai date +%H) + 0) % 12 ))
+          echo "batch $BATCH"
+          python3 -u daily20.py --batch "$BATCH" --send
+      - name: Commit alive state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add alive.txt alive_groups.json
+          git diff --cached --quiet || git commit -m "update alive proxies"
+          git push
+      - name: Cleanup old runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow urnetwork-hourly.yml --limit 100 --json databaseId -q '.[3:][] | .databaseId' | while read id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" >/dev/null 2>&1 || true
+          done
