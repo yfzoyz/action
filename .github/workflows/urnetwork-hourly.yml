@@ -42,10 +42,12 @@ jobs:
           git add alive.txt alive_groups.json
           git diff --cached --quiet || git commit -m "update alive proxies"
           git push
-      - name: 清理旧运行记录
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run list --workflow urnetwork-hourly.yml --limit 100 --json databaseId -q '.[3:][] | .databaseId' | while read id; do
-            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" >/dev/null 2>&1 || true
-          done
+      - name: 清理历史工作流运行记录
+        if: always()
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          delete_workflow_pattern: ${{ github.workflow }}
+          retain_days: 0
+          keep_minimum_runs: 2
