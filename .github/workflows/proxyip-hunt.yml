@@ -1,0 +1,61 @@
+name: ProxyIP 家宽筛选 (US/JP)
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "目标国家 (逗号分隔)"
+        default: "US,JP"
+        required: true
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: proxyip-hunt
+  cancel-in-progress: false
+jobs:
+  hunt:
+    name: 筛选并实测验真
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出私有脚本仓库
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/proxyip-hunt
+          token: ${{ secrets.REPO_TOKEN }}
+          path: .
+      - name: 筛选并实测验真
+        run: |
+          set +e
+          python3 -u hunt_proxyip.py --countries "${{ inputs.countries }}" | tee hunt.log
+          echo "exit=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+          for f in out/proxyip_*_residential.txt; do
+            echo "### $f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: 提交结果回脚本仓库
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out/proxyip_us_residential.txt out/proxyip_jp_residential.txt out/report.json
+          git diff --cached --quiet || git commit -m "update residential proxyip results"
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proxyip-hunt-result
+          path: |
+            hunt.log
+            out/
+      - name: 清理历史工作流运行记录
+        if: always()
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          delete_workflow_pattern: ${{ github.workflow }}
+          retain_days: 0
+          keep_minimum_runs: 2
