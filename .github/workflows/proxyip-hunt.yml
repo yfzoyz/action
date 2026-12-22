@@ -35,13 +35,15 @@ jobs:
             cat "$f" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: 自动更新华为云 DNS (us/jp.oyz.loc.cc)
+      - name: 自动更新 DNS
         env:
           HW_AK: ${{ secrets.HW_AK }}
           HW_SK: ${{ secrets.HW_SK }}
           HW_PROJECT_ID: ${{ secrets.HW_PROJECT_ID }}
           HW_ZONE_ID: ${{ secrets.HW_ZONE_ID }}
           REGION_NAME: ${{ secrets.REGION_NAME }}
+          PROXYIP_DNS_US: ${{ secrets.PROXYIP_DNS_US }}
+          PROXYIP_DNS_JP: ${{ secrets.PROXYIP_DNS_JP }}
         run: |
           pip install -q huaweicloudsdkcore huaweicloudsdkdns
           python3 -u update_dns.py
