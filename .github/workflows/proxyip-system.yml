@@ -21,6 +21,8 @@ jobs:
           token: ${{ secrets.REPO_TOKEN }}
           path: .
       - name: 查存活/纯净度/延迟/稳定性并选优
+        env:
+          PROXYCHECK_KEY: ${{ secrets.PROXYCHECK_KEY }}
         run: python3 -u verify_pick.py
       - name: 自动更新 DNS
         env:
