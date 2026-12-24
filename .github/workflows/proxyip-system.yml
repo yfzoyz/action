@@ -1,7 +1,6 @@
 name: ProxyIP 系统 (验活选优更新DNS)
+# 定时触发由外部 Cronhub 每小时 dispatch, 工作流不自带 schedule
 on:
-  schedule:
-    - cron: "17 */6 * * *"
   workflow_dispatch:
 permissions:
   contents: read
