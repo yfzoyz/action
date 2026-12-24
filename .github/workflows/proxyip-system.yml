@@ -22,7 +22,6 @@ jobs:
           path: .
       - name: 查存活/纯净度/延迟/稳定性并选优
         env:
-          PROXYCHECK_KEY: ${{ secrets.PROXYCHECK_KEY }}
           # IPPure 系数经 URnetwork 代理轮换出口查 (alive.txt 每小时更新)
           PROXY_POOL_URL: ${{ secrets.PROXY_POOL_URL }}
         run: |
