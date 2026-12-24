@@ -23,7 +23,11 @@ jobs:
       - name: 查存活/纯净度/延迟/稳定性并选优
         env:
           PROXYCHECK_KEY: ${{ secrets.PROXYCHECK_KEY }}
-        run: python3 -u verify_pick.py
+          # IPPure 系数经 URnetwork 代理轮换出口查 (alive.txt 每小时更新)
+          IPPURE_PROXY_LIST_URL: https://raw.githubusercontent.com/oyz6/action/main/scripts/alive.txt
+        run: |
+          npm install --no-audit --no-fund undici >/dev/null 2>&1 || true
+          python3 -u verify_pick.py
       - name: 自动更新 DNS
         env:
           HW_AK: ${{ secrets.HW_AK }}
