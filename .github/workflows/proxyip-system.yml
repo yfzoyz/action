@@ -44,7 +44,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add picks.json state.json list.md
           git diff --cached --quiet || git commit -m "验活选优更新"
-          git push
+          # VPS 可能同时推送 candidates, 拉取变基后重试
+          for i in 1 2 3; do
+            git push && break
+            git pull --rebase --autostash || git rebase --abort
+            sleep 5
+          done
       - name: 清理历史工作流运行记录
         if: always()
         uses: Mattraks/delete-workflow-runs@v2
